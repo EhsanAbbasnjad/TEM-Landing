@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-type="software" data-motion>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#081322">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <title>TEM Studio — طراحی و توسعهٔ نرم‌افزار</title>
+  <meta name="description" content="تِم، شرکت فناوری و نرم‌افزار. با رویکرد ما به طراحی برنامه‌های تحت وب، ابزارهای سازمانی و اتصال سامانه‌ها آشنا شوید.">
+  <meta property="og:title" content="TEM Studio — طراحی و توسعهٔ نرم‌افزار">
+  <meta property="og:description" content="رویکرد تِم به طراحی و توسعهٔ نرم‌افزار برای کسب‌وکارها.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="./art/tem-hero-share.jpg">
+  <link rel="icon" href="./art/tem-icon.png">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/motion/motion.css">
+  <link rel="preload" href="./art/circuit-hero.webp" as="image">
+  <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+  <script type="module" src="/src/main.js"></script>
+  <noscript><style>
+    .info-button,.scene-footer,.tem-folder-status,.tech-gallery-status { display:none }
+    .detail { background:#0c1c30 }
+    .detail .panel-content { opacity:1; transform:none }
+    .detail .copy p,.detail .chapter-label { color:#bcd2e8 }
+  </style></noscript>
+</head>
+<body>
+  <header class="mast">
+    <a class="skip-link" href="#top">رفتن به محتوا</a>
+    <div class="nav-wrap">
+      <a class="brand" href="#intro" aria-label="تِم استودیو، آغاز">
+        <img src="./art/tem-icon.png" width="44" height="44" alt="">
+        <span dir="ltr"><b>TEM<span class="brand-point">.</span></b><small>STUDIO</small></span>
+      </a>
+      <nav class="chapters" aria-label="ناوبری اصلی">
+        <a class="selected" href="#intro" aria-current="location">آغاز</a>
+        <a href="#structure">رویکرد</a>
+        <a href="#services">خدمات</a>
+      </nav>
+      <button class="info-button btn" type="button" aria-haspopup="dialog" aria-controls="about" aria-label="دربارهٔ تِم"><span>دربارهٔ تِم</span><i class="info-icon" aria-hidden="true">i</i></button>
+    </div>
+  </header>
+  <div class="world" aria-hidden="true">
+    <div class="hero-backdrop"></div>
+    <div class="vellum"></div>
+    <div class="night">
+      <div class="blueprint"></div>
+      <div class="ambient-wave"></div>
+    </div>
+    <div class="fallback">
+      <img class="flat-mark" src="./art/tem-mark.webp" alt="">
+    </div>
+    <div class="compute-fallback" hidden>
+      <img width="480" height="380" alt="">
+    </div>
+    <canvas id="scene"></canvas>
+  </div>
+  <div id="structure-mark" inert hidden><span class="plain-wordmark" dir="ltr">TEM</span></div>
+  <main id="top" tabindex="-1">
+    <section class="hero panel" id="intro" data-enter aria-labelledby="intro-title">
+      <div class="wrap panel-content">
+        <div class="copy">
+          <div class="chapter-label">تِم، شرکت فناوری و نرم‌افزار</div>
+          <h1 id="intro-title" data-enter-whole>طراحی و توسعهٔ <br>نرم‌افزار<span class="period">.</span></h1>
+          <p class="lead">برای کسب‌وکارها محصول دیجیتال و ابزارهایی می‌سازیم که کار روزمره را ساده‌تر می‌کنند.</p>
+          <a class="btn action" href="#services">مشاهدهٔ خدمات <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </section>
+    <section class="detail panel" id="structure" aria-labelledby="structure-title">
+      <div class="wrap panel-content">
+        <div class="copy">
+          <div class="chapter-label">رویکرد ما</div>
+          <h2 id="structure-title">از مسئله تا <br>نرم‌افزار<span class="period">.</span></h2>
+          <p>با شناخت کار کاربران شروع می‌کنیم، مسیرهای اصلی را نمونه‌سازی می‌کنیم و نرم‌افزار را طوری می‌سازیم که تیم شما بتواند آن را توسعه دهد.</p>
+          <div class="services-link">
+            <a class="btn action" href="#services">دیدن حوزه‌های توسعه <span aria-hidden="true">↓</span></a>
+            <span id="services-link-control"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="services" id="services" aria-labelledby="services-title">
+      <div class="wrap services-layout">
+        <div class="services-heading">
+          <h2 id="services-title">خدمات نرم‌افزاری<span class="period">.</span></h2>
+          <a class="folder-jump" href="#tem-folder">پوشهٔ <bdi>TEM</bdi> <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="service-grid">
+          <article class="service">
+            <div class="service-visual" aria-hidden="true">
+              <div class="interface-preview"><i></i><i></i><i></i><b></b><b></b><b></b></div>
+            </div>
+            <div class="service-copy">
+              <h3>محصولات تحت وب</h3>
+              <p>طراحی رابط کاربری و توسعهٔ برنامه‌های وب، از نمونهٔ اولیه تا نسخهٔ قابل استفاده.</p>
+            </div>
+          </article>
+          <article class="service">
+            <div class="service-visual" aria-hidden="true">
+              <div class="workflow-preview"><i></i><i></i><i></i></div>
+            </div>
+            <div class="service-copy">
+              <h3>نرم‌افزارهای سازمانی</h3>
+              <p>پنل‌ها و ابزارهای داخلی برای پیگیری کارها، ثبت اطلاعات و ساده‌تر کردن فرایندهای تیم.</p>
+            </div>
+          </article>
+          <article class="service">
+            <div class="service-visual" aria-hidden="true">
+              <div class="integration-preview"><i></i><i></i><i></i></div>
+            </div>
+            <div class="service-copy">
+              <h3>اتصال سامانه‌ها</h3>
+              <p>توسعهٔ API و اتصال سرویس‌ها برای انتقال داده میان ابزارهایی که هر روز استفاده می‌کنید.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+      <section class="wrap tech-gallery" id="tech-gallery" aria-labelledby="tech-gallery-title">
+        <h2 id="tech-gallery-title">گالری فناوری<span class="period">.</span></h2>
+        <div id="tech-gallery-widget" class="tech-gallery-widget">
+          <p class="tech-gallery-status" role="status">در حال آماده‌سازی گالری…</p>
+          <noscript><p>برای نمایش گالری چرخان، جاوااسکریپت را فعال کنید.</p></noscript>
+        </div>
+      </section>
+      <section class="wrap tem-folder" id="tem-folder" aria-labelledby="tem-folder-title">
+        <h2 id="tem-folder-title">پوشهٔ <bdi>TEM</bdi><span class="period">.</span></h2>
+        <div id="tem-folder-widget" class="tem-folder-widget">
+          <p class="tem-folder-status" role="status">در حال آماده‌سازی پوشه…</p>
+          <noscript><p>برای باز کردن پوشه، جاوااسکریپت را فعال کنید.</p></noscript>
+        </div>
+      </section>
+    </section>
+  </main>
+  <aside class="scene-footer" aria-label="پیمایش میان نماها">
+    <div class="footer-line"><span></span></div>
+    <button class="scene-motion" type="button" aria-label="توقف حرکت صحنه" aria-pressed="false" hidden></button>
+    <a class="scroll-cue" href="#structure"><i class="mouse" aria-hidden="true"></i><span>برای کاوش اسکرول کنید</span></a>
+    <nav class="scene-index" aria-label="شمارهٔ نما" dir="ltr">
+      <a href="#intro" aria-label="آغاز" aria-current="location">01</a><a href="#structure" aria-label="رویکرد">02</a><a href="#services" aria-label="خدمات">03</a>
+    </nav>
+  </aside>
+  <dialog id="about" aria-labelledby="about-title">
+    <div class="dialog-head"><button type="button" class="close-button" aria-label="بستن">×</button></div>
+    <h2 id="about-title">دربارهٔ تِم</h2>
+    <p>تِم یک شرکت فناوری و نرم‌افزار است. روی محصولات تحت وب، ابزارهای داخلی تیم‌ها و یکپارچه‌سازی سامانه‌ها کار می‌کنیم.</p>
+    <nav aria-label="انتخاب بخش"><a href="#structure">رویکرد ما</a><a href="#services">خدمات</a></nav>
+  </dialog>
+</body>
+</html>
+
+
+
+
