@@ -25,6 +25,18 @@
   </style></noscript>
 </head>
 <body>
+  <div class="page-loader" role="status" aria-label="در حال بارگذاری تِم">
+    <div class="page-loader__lockup" aria-hidden="true">
+      <img src="./art/tem-icon.png" width="92" height="92" alt="">
+      <span dir="ltr">TEM<span>.</span></span>
+      <div class="page-loader__track"><i></i></div>
+      <small>در حال بارگذاری</small>
+    </div>
+  </div>
+  <script>
+    document.documentElement.classList.add('page-loading');
+    setTimeout(() => document.documentElement.classList.remove('page-loading'), 5000);
+  </script>
   <header class="mast">
     <a class="skip-link" href="#top">رفتن به محتوا</a>
     <div class="nav-wrap">
