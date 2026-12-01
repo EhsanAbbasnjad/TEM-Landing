@@ -1,0 +1,30 @@
+.interface-preview {
+  position: relative;
+  padding-block-end: 16px;
+}
+.interface-preview::after {
+  content: '';
+  position: absolute;
+  inset: auto 10px 6px;
+  height: 1px;
+  background: #4a89b0;
+}
+.service-signal {
+  position: absolute;
+  inset: calc(50% - 4px) 0 auto;
+  height: 8px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.service-signal > span {
+  display: block;
+  height: 2px;
+  margin-block-start: 3px;
+  opacity: 0;
+  background: linear-gradient(90deg, #cdfcff, #41e7ed 7%, #27bcec77 15%, transparent 24%);
+  filter: drop-shadow(0 0 5px #33dff3);
+}
+.interface-preview .service-signal { inset: auto 10px 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .service-signal > span { background: #56e8f4; }
+}
