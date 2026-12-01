@@ -129,6 +129,37 @@
           </article>
         </div>
       </div>
+      <section class="wrap support-demo" id="support-demo" aria-labelledby="support-demo-title">
+        <h2 id="support-demo-title">پشتیبانی با چت‌بات<span class="period">.</span></h2>
+        <p>یک پیام بفرستید و مسیر درخواست را از پاسخ چت‌بات تا ارجاع به کارشناس ببینید. این دمو با دادهٔ نمونه کار می‌کند.</p>
+        <div class="support-console">
+          <div class="support-chat">
+            <header><span class="support-avatar" aria-hidden="true">T</span><strong>دستیار پشتیبانی تِم</strong></header>
+            <div class="support-log" role="log" aria-label="گفت‌وگو" tabindex="0">
+              <p class="support-bubble">سلام! برای ورود به حساب، پیگیری سفارش یا ارتباط با کارشناس چطور کمکتون کنم؟</p>
+            </div>
+            <div class="support-prompts" aria-label="پیام‌های نمونه">
+              <button type="button" data-intent="account">مشکل ورود</button>
+              <button type="button" data-intent="order">پیگیری سفارش</button>
+              <button type="button" data-intent="agent">ارتباط با کارشناس</button>
+            </div>
+            <form class="support-form">
+              <label for="support-message">پیام شما</label>
+              <div><input id="support-message" placeholder="مثلاً رمز عبورم رو فراموش کردم" maxlength="240" required>
+              <button type="submit">ارسال <span aria-hidden="true">↖</span></button></div>
+            </form>
+          </div>
+          <aside class="support-ticket" aria-labelledby="support-ticket-title">
+            <div class="support-ticket-head"><h3 id="support-ticket-title">گردش درخواست</h3><bdi id="support-ticket-id">—</bdi></div>
+            <p class="support-status" role="status">منتظر اولین پیام</p>
+            <ol>
+              <li>ثبت درخواست</li><li>بررسی چت‌بات</li><li>نتیجهٔ درخواست</li>
+            </ol>
+            <button type="button" class="support-reset" disabled>گفت‌وگوی تازه</button>
+          </aside>
+        </div>
+        <noscript><p>برای امتحان کردن دمو، جاوااسکریپت را فعال کنید.</p></noscript>
+      </section>
       <section class="wrap tech-gallery" id="tech-gallery" aria-labelledby="tech-gallery-title">
         <h2 id="tech-gallery-title">گالری فناوری<span class="period">.</span></h2>
         <div id="tech-gallery-widget" class="tech-gallery-widget">

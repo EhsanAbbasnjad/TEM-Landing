@@ -1,6 +1,7 @@
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/vazirmatn';
 import './motion/motion.js';
+import './support-demo.js';
 import { createChapterTransitions } from './chapter-transitions.js';
 
 const root = document.documentElement;
