@@ -117,6 +117,7 @@ export async function createStage(canvas, update) {
   }
 
   let width = 0, height = 0;
+  let viewX, viewY;
   const emblemTint = new THREE.Color(0x5bafff);
   const backdropElement = canvas.parentElement.querySelector('.hero-backdrop');
   const coverScale = new THREE.Vector2();
@@ -135,16 +136,17 @@ export async function createStage(canvas, update) {
   }
 
   function render(progress, reduced, frame) {
-    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const { width: w, height: h, radius, axisX, axisY, mobile, wordmark, emblemOpacity, circuitOpacity, time } = frame;
     if (!w || !h) return;
-    if (w !== width || h !== height) {
+    const resized = w !== width || h !== height;
+    if (resized) {
       width=w; height=h;
-      renderer.setPixelRatio(Math.min(devicePixelRatio, w<700 ? 1.6 : 1.85));
+      const pixelBudget = 2_400_000;
+      renderer.setPixelRatio(Math.min(devicePixelRatio, mobile ? 1.5 : 1.65, Math.sqrt(pixelBudget / (w * h))));
       renderer.setSize(w,h,false);
       renderer.getDrawingBufferSize(lensMaterial.uniforms.resolution.value);
       measureBackdrop(w,h);
     }
-    const { radius, axisX, axisY, mobile, wordmark, emblemOpacity, circuitOpacity, time } = frame;
     const chapterTwo = progress >= .88;
     const push = reduced ? 0 : smooth(progress,0,.88);
     const settle = reduced ? 1 : smooth(progress,.88,1);
@@ -155,9 +157,11 @@ export async function createStage(canvas, update) {
     const travel = reduced ? 0 : chapterTwo ? 1-smooth(progress,.82,.995) : .9*push;
     const cx = THREE.MathUtils.lerp(axisX,.5,travel);
     const cy = THREE.MathUtils.lerp(axisY,.5,travel);
-    camera.aspect=w/h;
-    camera.setViewOffset(w,h,(.5-cx)*w,(.5-cy)*h,w,h);
-    camera.updateProjectionMatrix();
+    if (resized || cx !== viewX || cy !== viewY) {
+      viewX = cx;
+      viewY = cy;
+      camera.setViewOffset(w,h,(.5-cx)*w,(.5-cy)*h,w,h);
+    }
     emblem.rotation.set(-.16, -.51, -.105);
     emblem.visible = emblemOpacity > 0;
     group.position.y = chapterTwo ? 0 : -.11*push;
@@ -173,7 +177,7 @@ export async function createStage(canvas, update) {
       material.color.copy(emblemTint);
       material.opacity=emblemOpacity;
     }
-    if (chapterTwo) requestCompute();
+    if (progress > .55) requestCompute();
     if (compute) {
       const offset = (mobile ? .085 : .135) * h * camera.position.z / focal;
       compute.group.position.y = -offset + .018 * Math.sin(time * .62);

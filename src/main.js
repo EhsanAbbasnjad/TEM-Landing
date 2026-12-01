@@ -10,15 +10,20 @@ const techGallery = document.querySelector('#tech-gallery');
 const temFolder = document.querySelector('#tem-folder');
 const destinations = [intro, detail, services, techGallery, temFolder];
 const footer = document.querySelector('.scene-footer');
+const progressBar = footer.querySelector('.footer-line span');
 const chapters = document.querySelectorAll('.chapters a,.scene-index a');
 const cue = document.querySelector('.scroll-cue');
 const canvas = document.querySelector('#scene');
-const night = document.querySelector('.night');
-const fallback = document.querySelector('.fallback');
-const fallbackMark = fallback.querySelector('.flat-mark');
-const computeFallback = document.querySelector('.compute-fallback');
+const world = canvas.parentElement;
+const backdrop = world.querySelector('.hero-backdrop');
+const night = world.querySelector('.night');
+const fallbackMark = world.querySelector('.flat-mark');
+const computeFallback = world.querySelector('.compute-fallback');
 const computeStill = computeFallback.querySelector('img');
 const structureMark = document.querySelector('#structure-mark');
+const heroCopy = intro.querySelector('.panel-content');
+const detailCopy = detail.querySelector('.panel-content');
+const brand = document.querySelector('.mast .brand');
 let wordmarkLoad;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const limit = n => Math.min(1, Math.max(0,n));
@@ -34,9 +39,12 @@ let renderStage;
 let stageRequested = false;
 let frame = 0;
 let previousChapter;
-let previousY = -1;
-let previousSize = '';
-let animateScene;
+let previousY;
+let layout;
+let progress;
+let lastFrameTime = 0;
+let snapProgress = false;
+let sceneFrame;
 
 function loadStage() {
   stageRequested = true;
@@ -50,79 +58,70 @@ function loadStage() {
     .catch(error => console.warn('TEM: static artwork is active.',error.message));
 }
 
-function draw() {
-  frame = 0;
-  const y = window.scrollY;
-  const p = limit(y / Math.max(1,detail.offsetTop));
-  const servicesTop = services.offsetTop - y;
-  const sceneCovered = servicesTop <= 1;
-  if (!sceneCovered && !stageRequested) loadStage();
-  const reduced = reducedMotion.matches;
-  const size = innerWidth+'x'+innerHeight;
-  if(y===previousY && size===previousSize) {
-    animateScene?.();
-    return;
-  }
-  previousY=y;
-  previousSize=size;
-  const chapter = p >= .88 ? 'structure' : 'intro';
-  const current = servicesTop < innerHeight * .50 ? 'services' : chapter;
-  motionToggle.hidden = reduced;
-  footer.classList.toggle('over-services', servicesTop < innerHeight);
-  const dark = reduced ? Number(chapter==='structure') : smooth(p,.66,.845);
-  const heroOpacity = reduced ? Number(chapter==='intro') : 1-smooth(p,.08,.5);
-  const exit = limit((innerHeight - servicesTop) / innerHeight);
-  const detailOpacity = reduced ? Number(chapter==='structure' && exit < .6)
-    : smooth(p,.88,.983) * (1 - smooth(exit,.12,.48));
-  root.style.setProperty('--shift',y+'px');
-  root.style.setProperty('--end-shift',Math.min(0,y-detail.offsetTop)+'px');
-  root.style.setProperty('--hero-opacity', heroOpacity);
-  root.style.setProperty('--detail-opacity',detailOpacity);
-  root.style.setProperty('--scale',reduced ? 1 : 1+smooth(p,0,.88)*.41);
-  root.style.setProperty('--mark-scale',reduced || chapter==='structure' ? 1 : 1+smooth(p,0,.88)*3.2);
-  root.style.setProperty('--progress',limit(y / Math.max(1, services.offsetTop)));
-  root.style.setProperty('--night',dark);
-  night.classList.toggle('wave-active', dark > 0 && !reduced && pausedAt === null);
-  const artworkOpacity = reduced ? Number(!sceneCovered) : 1 - smooth(exit,.20,.95);
-  root.style.setProperty('--artwork-opacity',artworkOpacity);
-  root.style.setProperty('--scene-clip', (100 * exit) + '%');
-  const emblemOpacity = reduced ? Number(chapter==='intro') : 1-smooth(p,.69,.825);
-  const structureOpacity = reduced ? Number(chapter==='structure') : smooth(p,.88,.98);
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  const mobile = w<=760 && h>w;
+function measureScene() {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const detailTop = Math.max(1, detail.offsetTop);
+  const servicesTop = services.offsetTop;
+  const viewportHeight = window.innerHeight;
+  const mobile = width <= 760 && height > width;
   const axisX = mobile ? .47 : .322;
   const axisY = mobile ? .635 : .475;
-  const radius = mobile ? Math.min(w*.36,h*.195) : Math.min(w*.205,h*.326);
-  const settle = reduced ? 1 : smooth(p,.82,.995);
-  const markOffset = mobile ? .085 + .04 * smooth(h,640,760) : .125;
-  const markY = axisY - markOffset;
+  const radius = mobile ? Math.min(width * .36, height * .195) : Math.min(width * .205, height * .326);
+  const markOffset = mobile ? .085 + .04 * smooth(height, 640, 760) : .125;
+  const wordmark = { x: axisX, y: axisY - markOffset, width: radius * 1.06 };
+  structureMark.style.left = `${100 * wordmark.x}%`;
+  structureMark.style.top = `${100 * wordmark.y}%`;
+  structureMark.style.width = `${wordmark.width}px`;
+  computeStill.style.width = `${radius * (480 / 245)}px`;
+  return { width, height, detailTop, servicesTop, viewportHeight, mobile, radius, axisX, axisY, wordmark };
+}
+
+function updateScene(p, y, reduced, sceneCovered) {
+  const { width, height, servicesTop, viewportHeight, mobile, radius, axisX, axisY, wordmark: mark } = layout;
+  const servicesOffset = servicesTop - y;
+  const chapter = p >= .88 ? 'structure' : 'intro';
+  const current = servicesOffset < viewportHeight * .50 ? 'services' : chapter;
+  motionToggle.hidden = reduced;
+  footer.classList.toggle('over-services', servicesOffset < viewportHeight);
+  const dark = reduced ? Number(chapter==='structure') : smooth(p,.66,.845);
+  const heroOpacity = reduced ? Number(chapter==='intro') : 1-smooth(p,.08,.5);
+  const exit = limit((viewportHeight - servicesOffset) / viewportHeight);
+  const detailOpacity = reduced ? Number(chapter==='structure' && exit < .6)
+    : smooth(p,.88,.983) * (1 - smooth(exit,.12,.48));
+  const push = reduced ? 0 : smooth(p, 0, .88);
+  heroCopy.style.opacity = heroOpacity;
+  detailCopy.style.opacity = detailOpacity;
+  backdrop.style.setProperty('--scale', 1 + push * .41);
+  fallbackMark.style.setProperty('--mark-scale', chapter === 'structure' ? 1 : 1 + push * 3.2);
+  progressBar.style.transform = `scaleX(${limit(y / Math.max(1, servicesTop))})`;
+  night.style.opacity = dark;
+  night.classList.toggle('wave-active', dark > 0 && !reduced && pausedAt === null);
+  const artworkOpacity = reduced ? Number(!sceneCovered) : 1 - smooth(exit,.20,.95);
+  world.style.setProperty('--artwork-opacity', artworkOpacity);
+  world.style.setProperty('--scene-clip', `${100 * exit}%`);
+  const emblemOpacity = reduced ? Number(chapter==='intro') : 1-smooth(p,.69,.825);
+  const structureOpacity = reduced ? Number(chapter==='structure') : smooth(p,.88,.98);
   const wordmark = {
-    x: .5 + (axisX - .5) * settle,
-    y: .5 + (markY - .5) * settle,
-    width: radius * 1.06,
+    ...mark,
     opacity: structureOpacity * (1 - smooth(exit,.10,.25))
   };
-  const sceneFrame = {
-    mobile, radius, axisX, axisY, wordmark,
-    emblemOpacity,
-    circuitOpacity: structureOpacity * (1 - smooth(exit,.12,.35)),
-    time: reduced ? 0 : sceneTime() / 1000
-  };
+  const circuitOpacity = structureOpacity * (1 - smooth(exit,.12,.35));
   fallbackMark.style.opacity = emblemOpacity;
-  const showComputeStill = !sceneCovered && sceneFrame.circuitOpacity > 0
+  const showComputeStill = !sceneCovered && circuitOpacity > 0
     && !(root.classList.contains('webgl-ready') && root.classList.contains('compute-ready'));
   computeFallback.hidden = !showComputeStill;
   if (showComputeStill) {
     if (!computeStill.hasAttribute('src')) computeStill.src = import.meta.env.BASE_URL + 'art/tem-compute-core.webp';
-    computeStill.style.left = `${100 * wordmark.x}%`;
+    const settle = reduced ? 1 : smooth(p, .82, .995);
     const computeY = .5 + (axisY - .5) * settle + (mobile ? .085 : .135);
+    computeStill.style.left = `${100 * (.5 + (axisX - .5) * settle)}%`;
     computeStill.style.top = `${100 * computeY}%`;
-    computeStill.style.width = `${radius * (480 / 245)}px`;
-    computeStill.style.opacity = sceneFrame.circuitOpacity;
+    computeStill.style.opacity = circuitOpacity;
   }
   const active = document.activeElement;
   if ((heroOpacity<.1 && intro.contains(active)) || ((detailOpacity<.1 || sceneCovered) && detail.contains(active))) {
-    document.querySelector('.mast .brand').focus({preventScroll:true});
+    brand.focus({preventScroll:true});
   }
   intro.inert=heroOpacity<.1;
   detail.inert=detailOpacity<.1 || sceneCovered;
@@ -138,34 +137,56 @@ function draw() {
     cue.querySelector('span').textContent=current==='services'?'بازگشت به آغاز':current==='structure'?'مشاهدهٔ خدمات':'با رویکرد ما آشنا شوید';
     previousChapter=current;
   }
-  const showWordmark = wordmark.opacity > 0 && !sceneCovered;
-  structureMark.hidden = !showWordmark;
-  structureMark.inert = !showWordmark;
-  if (showWordmark) {
-    structureMark.style.left = (100 * wordmark.x) + '%';
-    structureMark.style.top = (100 * wordmark.y) + '%';
-    structureMark.style.width = wordmark.width + 'px';
-    structureMark.style.opacity = wordmark.opacity;
+  structureMark.style.opacity = sceneCovered ? 0 : wordmark.opacity;
+  structureMark.inert = wordmark.opacity <= 0 || sceneCovered;
+  if (p > .55 && !sceneCovered) {
     wordmarkLoad ??= import('./structure-wordmark.jsx')
       .then(({ mountWordmark }) => mountWordmark(structureMark))
       .catch(error => console.warn('TEM: static wordmark is active.',error.message));
   }
-  if (!sceneCovered) renderStage?.(p,reduced,sceneFrame);
-  if (!reduced && sceneFrame.circuitOpacity > 0 && pausedAt===null && renderStage && root.classList.contains('webgl-ready')) {
-    animateScene = () => {
-      sceneFrame.time = sceneTime() / 1000;
-      renderStage(p, false, sceneFrame);
-      schedule();
-    };
-    schedule();
-  } else {
-    animateScene = undefined;
+  return { width, height, mobile, radius, axisX, axisY, wordmark, emblemOpacity, circuitOpacity };
+}
+
+function draw(now) {
+  frame = 0;
+  layout ??= measureScene();
+  const y = Math.max(0, Math.min(window.scrollY, layout.servicesTop));
+  const target = limit(y / layout.detailTop);
+  const sceneCovered = layout.servicesTop - y <= 1;
+  const reduced = reducedMotion.matches;
+  if (!sceneCovered && !stageRequested) loadStage();
+
+  const previousProgress = progress;
+  // Ease the scene towards native scroll without intercepting wheel or touch input.
+  if (progress === undefined || reduced || snapProgress || sceneCovered) {
+    progress = target;
+  } else if (target !== progress) {
+    const interval = now - lastFrameTime;
+    const elapsed = interval > 64 ? 16.7 : Math.min(interval, 32);
+    progress += (target - progress) * -Math.expm1(-elapsed / 55);
+    if (Math.abs(target - progress) * layout.detailTop < .5) progress = target;
   }
+  snapProgress = false;
+  lastFrameTime = now;
+
+  const changed = y !== previousY || progress !== previousProgress;
+  if (changed) {
+    previousY = y;
+    sceneFrame = updateScene(progress, y, reduced, sceneCovered);
+  }
+  const canRender = !sceneCovered && renderStage && root.classList.contains('webgl-ready');
+  const animating = canRender && !reduced && pausedAt === null && sceneFrame.circuitOpacity > 0;
+  if (canRender && (changed || animating)) {
+    sceneFrame.time = reduced ? 0 : sceneTime() / 1000;
+    renderStage(progress, reduced, sceneFrame);
+  }
+  if (progress !== target || animating) schedule();
 }
 function schedule() {
   if(!frame) frame=requestAnimationFrame(draw);
 }
-function refresh() { previousY=-1; schedule(); }
+function refresh() { previousY = undefined; schedule(); }
+function resize() { layout = undefined; refresh(); }
 
 motionToggle.addEventListener('click', () => {
   const now = performance.now();
@@ -190,6 +211,10 @@ dialog.addEventListener('click',event=>{
 
 function go(hash,behavior) {
   const target = hash === '#model' ? services : destinations.find(section => '#'+section.id === hash) ?? intro;
+  if (behavior === 'instant') {
+    snapProgress = true;
+    refresh();
+  }
   window.scrollTo({top:target.getBoundingClientRect().top + window.scrollY,behavior});
   return target;
 }
@@ -213,9 +238,9 @@ document.addEventListener('click',event=>{
 });
 window.addEventListener('hashchange',()=>go(location.hash,'instant'));
 window.addEventListener('scroll',schedule,{passive:true});
-window.addEventListener('resize',refresh);
+window.addEventListener('resize',resize);
 reducedMotion.addEventListener('change',refresh);
-window.addEventListener('pageshow',refresh);
+window.addEventListener('pageshow',resize);
 function mountWhenNear(container, mount, errorMessage) {
   const observer = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) return;
@@ -236,4 +261,4 @@ mountWhenNear(document.querySelector('#tem-folder-widget'), async container => {
 }, 'پوشه در دسترس نیست.');
 if(location.hash) go(location.hash,'instant');
 root.classList.add('scene-live');
-draw();
+schedule();
