@@ -1,6 +1,7 @@
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/vazirmatn';
 import './motion/motion.js';
+import { createChapterTransitions } from './chapter-transitions.js';
 
 const root = document.documentElement;
 const intro = document.querySelector('#intro');
@@ -24,6 +25,7 @@ const structureMark = document.querySelector('#structure-mark');
 const heroCopy = intro.querySelector('.panel-content');
 const detailCopy = detail.querySelector('.panel-content');
 const brand = document.querySelector('.mast .brand');
+const seekChapterTransitions = createChapterTransitions(intro, detail, services);
 let wordmarkLoad;
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const limit = n => Math.min(1, Math.max(0,n));
@@ -41,7 +43,7 @@ let frame = 0;
 let previousChapter;
 let previousY;
 let layout;
-let progress;
+let playhead;
 let lastFrameTime = 0;
 let snapProgress = false;
 let sceneFrame;
@@ -77,7 +79,7 @@ function measureScene() {
   return { width, height, detailTop, servicesTop, viewportHeight, mobile, radius, axisX, axisY, wordmark };
 }
 
-function updateScene(p, y, reduced, sceneCovered) {
+function updateScene(p, exit, y, reduced, sceneCovered) {
   const { width, height, servicesTop, viewportHeight, mobile, radius, axisX, axisY, wordmark: mark } = layout;
   const servicesOffset = servicesTop - y;
   const chapter = p >= .88 ? 'structure' : 'intro';
@@ -85,10 +87,7 @@ function updateScene(p, y, reduced, sceneCovered) {
   motionToggle.hidden = reduced;
   footer.classList.toggle('over-services', servicesOffset < viewportHeight);
   const dark = reduced ? Number(chapter==='structure') : smooth(p,.66,.845);
-  const heroOpacity = reduced ? Number(chapter==='intro') : 1-smooth(p,.08,.5);
-  const exit = limit((viewportHeight - servicesOffset) / viewportHeight);
-  const detailOpacity = reduced ? Number(chapter==='structure' && exit < .6)
-    : smooth(p,.88,.983) * (1 - smooth(exit,.12,.48));
+  const { hero: heroOpacity, copy: detailOpacity, mark: markOpacity, board, retreat } = seekChapterTransitions(p, exit, reduced);
   const push = reduced ? 0 : smooth(p, 0, .88);
   heroCopy.style.opacity = heroOpacity;
   detailCopy.style.opacity = detailOpacity;
@@ -96,17 +95,12 @@ function updateScene(p, y, reduced, sceneCovered) {
   fallbackMark.style.setProperty('--mark-scale', chapter === 'structure' ? 1 : 1 + push * 3.2);
   progressBar.style.transform = `scaleX(${limit(y / Math.max(1, servicesTop))})`;
   night.style.opacity = dark;
-  night.classList.toggle('wave-active', dark > 0 && !reduced && pausedAt === null);
-  const artworkOpacity = reduced ? Number(!sceneCovered) : 1 - smooth(exit,.20,.95);
-  world.style.setProperty('--artwork-opacity', artworkOpacity);
-  world.style.setProperty('--scene-clip', `${100 * exit}%`);
+  night.classList.toggle('wave-active', dark > 0 && exit < .72 && !reduced && pausedAt === null);
   const emblemOpacity = reduced ? Number(chapter==='intro') : 1-smooth(p,.69,.825);
-  const structureOpacity = reduced ? Number(chapter==='structure') : smooth(p,.88,.98);
-  const wordmark = {
-    ...mark,
-    opacity: structureOpacity * (1 - smooth(exit,.10,.25))
-  };
-  const circuitOpacity = structureOpacity * (1 - smooth(exit,.12,.35));
+  const wordmark = { ...mark, opacity: sceneCovered ? 0 : markOpacity };
+  const circuitOpacity = sceneCovered ? 0 : board;
+  // Fade the composited artwork so overlapping pieces of the model stay solid.
+  canvas.style.opacity = chapter === 'structure' ? circuitOpacity : 1;
   fallbackMark.style.opacity = emblemOpacity;
   const showComputeStill = !sceneCovered && circuitOpacity > 0
     && !(root.classList.contains('webgl-ready') && root.classList.contains('compute-ready'));
@@ -114,10 +108,11 @@ function updateScene(p, y, reduced, sceneCovered) {
   if (showComputeStill) {
     if (!computeStill.hasAttribute('src')) computeStill.src = import.meta.env.BASE_URL + 'art/tem-compute-core.webp';
     const settle = reduced ? 1 : smooth(p, .82, .995);
-    const computeY = .5 + (axisY - .5) * settle + (mobile ? .085 : .135);
+    const computeY = .5 + (axisY - .5) * settle + (mobile ? .085 : .135) - retreat * .06;
     computeStill.style.left = `${100 * (.5 + (axisX - .5) * settle)}%`;
     computeStill.style.top = `${100 * computeY}%`;
     computeStill.style.opacity = circuitOpacity;
+    computeStill.style.scale = 1 - retreat * .08;
   }
   const active = document.activeElement;
   if ((heroOpacity<.1 && intro.contains(active)) || ((detailOpacity<.1 || sceneCovered) && detail.contains(active))) {
@@ -144,35 +139,36 @@ function updateScene(p, y, reduced, sceneCovered) {
       .then(({ mountWordmark }) => mountWordmark(structureMark))
       .catch(error => console.warn('TEM: static wordmark is active.',error.message));
   }
-  return { width, height, mobile, radius, axisX, axisY, wordmark, emblemOpacity, circuitOpacity };
+  return { width, height, mobile, radius, axisX, axisY, wordmark, emblemOpacity, circuitOpacity, retreat };
 }
 
 function draw(now) {
   frame = 0;
   layout ??= measureScene();
   const y = Math.max(0, Math.min(window.scrollY, layout.servicesTop));
-  const target = limit(y / layout.detailTop);
   const sceneCovered = layout.servicesTop - y <= 1;
   const reduced = reducedMotion.matches;
   if (!sceneCovered && !stageRequested) loadStage();
 
-  const previousProgress = progress;
+  const previousPlayhead = playhead;
   // Ease the scene towards native scroll without intercepting wheel or touch input.
-  if (progress === undefined || reduced || snapProgress || sceneCovered) {
-    progress = target;
-  } else if (target !== progress) {
+  if (playhead === undefined || reduced || snapProgress) {
+    playhead = y;
+  } else if (y !== playhead) {
     const interval = now - lastFrameTime;
     const elapsed = interval > 64 ? 16.7 : Math.min(interval, 32);
-    progress += (target - progress) * -Math.expm1(-elapsed / 55);
-    if (Math.abs(target - progress) * layout.detailTop < .5) progress = target;
+    playhead += (y - playhead) * -Math.expm1(-elapsed / 55);
+    if (Math.abs(y - playhead) < .5) playhead = y;
   }
   snapProgress = false;
   lastFrameTime = now;
 
-  const changed = y !== previousY || progress !== previousProgress;
+  const progress = limit(playhead / layout.detailTop);
+  const exit = limit((playhead - layout.servicesTop + layout.viewportHeight) / layout.viewportHeight);
+  const changed = y !== previousY || playhead !== previousPlayhead;
   if (changed) {
     previousY = y;
-    sceneFrame = updateScene(progress, y, reduced, sceneCovered);
+    sceneFrame = updateScene(progress, exit, y, reduced, sceneCovered);
   }
   const canRender = !sceneCovered && renderStage && root.classList.contains('webgl-ready');
   const animating = canRender && !reduced && pausedAt === null && sceneFrame.circuitOpacity > 0;
@@ -180,7 +176,7 @@ function draw(now) {
     sceneFrame.time = reduced ? 0 : sceneTime() / 1000;
     renderStage(progress, reduced, sceneFrame);
   }
-  if (progress !== target || animating) schedule();
+  if (playhead !== y || animating) schedule();
 }
 function schedule() {
   if(!frame) frame=requestAnimationFrame(draw);

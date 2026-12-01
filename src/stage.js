@@ -136,7 +136,7 @@ export async function createStage(canvas, update) {
   }
 
   function render(progress, reduced, frame) {
-    const { width: w, height: h, radius, axisX, axisY, mobile, wordmark, emblemOpacity, circuitOpacity, time } = frame;
+    const { width: w, height: h, radius, axisX, axisY, mobile, wordmark, emblemOpacity, circuitOpacity, retreat, time } = frame;
     if (!w || !h) return;
     const resized = w !== width || h !== height;
     if (resized) {
@@ -179,9 +179,10 @@ export async function createStage(canvas, update) {
     }
     if (progress > .55) requestCompute();
     if (compute) {
-      const offset = (mobile ? .085 : .135) * h * camera.position.z / focal;
+      const offset = ((mobile ? .085 : .135) - retreat * .06) * h * camera.position.z / focal;
       compute.group.position.y = -offset + .018 * Math.sin(time * .62);
-      compute.update(circuitOpacity, time);
+      compute.group.position.z = retreat * -.37;
+      compute.update(circuitOpacity > 0, time);
       // Match the wordmark's screen anchor at a fixed depth in the Three.js scene.
       const signalDepth = .26;
       const unitsPerPixel = (camera.position.z - signalDepth) / focal;
@@ -192,7 +193,7 @@ export async function createStage(canvas, update) {
       );
       signalLink.update(
         compute.group, signalTarget, wordmark.width * unitsPerPixel,
-        5.8 * unitsPerPixel, Math.min(circuitOpacity, wordmark.opacity), time
+        5.8 * unitsPerPixel, circuitOpacity > 0 ? Math.min(1, wordmark.opacity / circuitOpacity) : 0, time
       );
     }
     renderer.render(scene,camera);

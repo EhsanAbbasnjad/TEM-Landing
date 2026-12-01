@@ -163,7 +163,6 @@ button:focus-visible,a:focus-visible { outline: 3px solid var(--blue); outline-o
   }
 }
 #scene { width: 100%; height: 100%; display: block; }
-#scene,.fallback,.compute-fallback { opacity: var(--artwork-opacity,1); clip-path: inset(0 0 var(--scene-clip,0%) 0); }
 .fallback .flat-mark { position: absolute; width: min(35vw,58vh); top: var(--art-y); left: var(--art-x); transform: translate(-50%,-50%) scale(var(--mark-scale,1)) perspective(700px) rotateY(-17deg) rotateZ(-7deg); filter:drop-shadow(3px 5px 0px #294780) drop-shadow(6px 16px 15px #243f6145); }
 .compute-fallback img { position: absolute; height: auto; transform: translate(-50%,-50%); }
 #structure-mark {
@@ -277,6 +276,17 @@ body:has(dialog[open]) { overflow:hidden; }
     var(--night-base);
 }
 .scene-live .services { background: transparent; }
+.services-wash {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 100svh;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 42% 42%, #142f48ba, transparent 70%),
+    linear-gradient(180deg, transparent, #081322a6 28%, #081322e6 70%, transparent);
+}
+.services-heading :focus-visible { opacity: 1 !important; transform: none !important; }
 .services-layout {
   display: grid;
   align-content: center;
